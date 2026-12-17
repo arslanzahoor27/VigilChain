@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050507">
+    <meta name="description" content="VigilChain local file integrity monitoring and tamper-evident audit dashboard">
+    <title>VigilChain | File Integrity Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</head>
+<body>
+    <div class="cyber-grid-bg" aria-hidden="true"></div>
+    <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" href="#overview">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2.5L20 6v5.5c0 5.1-3.4 9.7-8 11-4.6-1.3-8-5.9-8-11V6l8-3.5z" fill="rgba(16, 185, 129, 0.16)" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                        <path d="M8.5 8.5L12 16l3.5-7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="brand-copy">
+                    <strong>VigilChain</strong>
+                    <span>FILE INTEGRITY GUARD</span>
+                </div>
+            </a>
+
+            <div class="sidebar-label">MENU</div>
+
+            <nav class="main-navigation" aria-label="Main navigation">
+                <a class="nav-link active" href="#overview" data-section="overview">
+                    <span class="nav-icon">◈</span>
+                    <span>Overview</span>
+                </a>
+                <a class="nav-link" href="#integrity" data-section="integrity">
+                    <span class="nav-icon">▣</span>
+                    <span>File Integrity</span>
+                </a>
+                <a class="nav-link" href="#analytics" data-section="analytics">
+                    <span class="nav-icon">▥</span>
+                    <span>Activity &amp; Severity</span>
+                </a>
+                <a class="nav-link" href="#alerts" data-section="alerts">
+                    <span class="nav-icon">⚡</span>
+                    <span>Security Events</span>
+                </a>
+                <a class="nav-link" href="#audit" data-section="audit">
+                    <span class="nav-icon">⛓</span>
+                    <span>Audit Chain</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-label settings-label">SYSTEM &amp; INFO</div>
+
+            <nav class="main-navigation" aria-label="System navigation">
+                <a class="nav-link" href="#architecture" data-section="architecture">
+                    <span class="nav-icon">❖</span>
+                    <span>System Architecture</span>
+                </a>
+                <a class="nav-link" href="#settings" data-section="settings">
+                    <span class="nav-icon">⚙</span>
+                    <span>Settings</span>
+                </a>
+                <a class="nav-link" href="#about" data-section="about">
+                    <span class="nav-icon">✦</span>
+                    <span>About &amp; Team</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-security">
+                    <div class="security-orb">
+                        <span class="orb-ring"></span>
+                        V
+                    </div>
+                    <div>
+                        <strong>Local SQLite Vault</strong>
+                        <span>Stored safely on your device</span>
+                    </div>
+                </div>
+                <div class="sidebar-version">VIGILCHAIN v2.5</div>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="icon-button mobile-menu" id="menu-toggle" type="button" aria-label="Toggle navigation">
+                        ☰
+                    </button>
+                    <div class="breadcrumb">
+                        <span>VigilChain</span>
+                        <span class="breadcrumb-divider">/</span>
+                        <strong id="page-title">Overview</strong>
+                    </div>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" class="button button-outline export-btn" id="export-report-btn" title="Download PDF Report">
+                        <span>⤓</span>
+                        <span>Export PDF</span>
+                    </button>
+                    <div class="connection-status" id="connection-pill">
+                        <span class="status-indicator" id="status-indicator"></span>
+                        <span id="system-status">Not Monitoring</span>
+                    </div>
+                    <div class="notif-wrapper">
+                        <button class="icon-button notif-button" id="notif-bell-btn" type="button" aria-label="Security notifications" title="Recent High & Critical Alerts">
+                            <span>🔔</span>
+                            <span class="notif-badge clean" id="notif-badge">0</span>
+                        </button>
+                        <div class="notif-popover" id="notif-popover" role="region" aria-label="Recent alerts">
+                            <div class="notif-popover-head">
+                                <strong>High &amp; Critical Alerts</strong>
+                                <button type="button" class="corner-link-btn" id="notif-view-all">View All -&gt;</button>
+                            </div>
+                            <div class="notif-popover-list" id="notif-popover-list">
+                                <div class="notif-empty">No high or critical alerts right now.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle theme">
+                        <span id="theme-icon">☼</span>
+                    </button>
+                    <div class="user-avatar" aria-label="VigilChain badge">V</div>
+                </div>
+            </header>
+
+            <div class="telemetry-ribbon" aria-label="System Status Strip">
+                <div class="ribbon-track">
+                    <span class="ribbon-item"><i class="ribbon-dot"></i> MONITOR: <strong id="ribbon-daemon">OFF</strong></span>
+                    <span class="ribbon-sep">•</span>
+                    <span class="ribbon-item">HASHING: <strong>SHA-256</strong></span>
+                    <span class="ribbon-sep">•</span>
+                    <span class="ribbon-item">DECOY FILES: <strong>CANARY TRAPS</strong></span>
+                    <span class="ribbon-sep">•</span>
+                    <span class="ribbon-item">CHAIN STATUS: <strong id="ribbon-ledger">UNKNOWN</strong></span>
+                    <span class="ribbon-sep">•</span>
+                    <span class="ribbon-item">STORAGE: <strong>LOCAL SQLITE VAULT</strong></span>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <!-- MAIN DASHBOARD VIEW -->
+                <section class="page-section active-section" id="overview">
+                    <div class="hero-stage" id="hero-stage">
+                        <div class="hero-copy">
+                            <div class="hero-badge">
+                                <span class="live-dot"></span>
+                                REAL-TIME FILE PROTECTION
+                            </div>
+                            <h1>Keep Your Important Files Safe &amp; Tamper-Free</h1>
+                            <p class="page-description">
+                                Pick any folder to lock file fingerprints, plant decoy canary files, and track every change in a tamper-evident hash chain.
+                            </p>
+                            <div class="hero-quick-pills">
+                                <span class="hero-pill">SHA-256 Fingerprints</span>
+                                <span class="hero-pill">Canary Decoy Traps</span>
+                                <span class="hero-pill">Tamper-Evident Audit Chain</span>
+                            </div>
+                        </div>
+
+                        <div class="hero-visual-wrapper">
+                            <div class="aegis-stage" id="aegis-stage" title="Click for a scan pulse">
+                                <canvas id="aegis-canvas" width="340" height="340" aria-label="VigilChain Status Core"></canvas>
+                                <div class="aegis-readout">
+                                    <div class="aegis-status-line" id="aegis-state-text">STANDBY · READY</div>
+                                    <div class="aegis-sub-line" id="aegis-hash-ticker">NO ACTIVE FOLDER</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI CARDS -->
+                    <section class="metric-grid" aria-label="Summary metrics">
+                        <article class="metric-card tilt-card">
+                            <div class="metric-top">
+                                <span class="metric-label">Protected Files</span>
+                                <button type="button" class="card-corner-btn" data-detail-kind="baseline" title="Inspect baseline & tracked targets">Inspect -&gt;</button>
+                            </div>
+                            <div class="metric-value" id="baseline-count">0</div>
+                            <div class="metric-footnote">Files locked in baseline</div>
+                            <svg class="metric-sparkline" viewBox="0 0 120 24" preserveAspectRatio="none">
+                                <path d="M0 18 Q 20 8, 40 15 T 80 10 T 120 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                            </svg>
+                        </article>
+
+                        <article class="metric-card tilt-card">
+                            <div class="metric-top">
+                                <span class="metric-label">Monitoring Status</span>
+                                <button type="button" class="card-corner-btn" data-detail-kind="monitor" title="Inspect watchdog engine telemetry">Inspect -&gt;</button>
+                            </div>
+                            <div class="metric-value" id="monitoring-value">OFF</div>
+                            <div class="metric-footnote">Live folder watcher</div>
+                            <svg class="metric-sparkline cyan-spark" viewBox="0 0 120 24" preserveAspectRatio="none">
+                                <path d="M0 14 L 25 14 L 32 5 L 40 21 L 48 12 L 120 12" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                            </svg>
+                        </article>
+
+                        <article class="metric-card tilt-card">
+                            <div class="metric-top">
+                                <span class="metric-label">Audit Integrity</span>
+                                <button type="button" class="card-corner-btn" data-detail-kind="chain" title="Inspect cryptographic hash chain">Inspect -&gt;</button>
+                            </div>
+                            <div class="metric-value" id="integrity-value">UNKNOWN</div>
+                            <div class="metric-footnote">Hash-chain check</div>
+                            <svg class="metric-sparkline purple-spark" viewBox="0 0 120 24" preserveAspectRatio="none">
+                                <path d="M0 16 C 30 16, 40 6, 60 12 C 80 18, 95 7, 120 7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                            </svg>
+                        </article>
+
+                        <article class="metric-card tilt-card">
+                            <div class="metric-top">
+                                <span class="metric-label">Security Events</span>
+                                <button type="button" class="card-corner-btn" data-jump-section="alerts" title="Jump to all events">View All -&gt;</button>
+                            </div>
+                            <div class="metric-value" id="event-count">0</div>
+                            <div class="metric-footnote">Total logged changes</div>
+                            <svg class="metric-sparkline amber-spark" viewBox="0 0 120 24" preserveAspectRatio="none">
+                                <path d="M0 20 L 30 17 L 55 19 L 75 9 L 95 14 L 120 5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                            </svg>
+                        </article>
+                    </section>
+
+                    <!-- FOLDER PROTECTION & AUDIT VERIFICATION -->
+                    <section class="overview-grid scroll-spy-target" id="integrity" data-spy-label="integrity">
+                        <article class="panel protection-panel tilt-card">
+                            <div class="panel-heading">
+                                <div>
+                                    <div class="eyebrow">FOLDER PROTECTION</div>
+                                    <h2>Protected Folder</h2>
+                                    <p>Choose a folder to create file hashes and decoy canary files.</p>
+                                </div>
+                                <button type="button" class="corner-link-btn" data-detail-kind="baseline">Folder Specs -&gt;</button>
+                            </div>
+
+                            <form id="protection-form">
+                                <label for="folder-path">Folder path</label>
+                                <div class="folder-input-group">
+                                    <span class="folder-input-icon">▰</span>
+                                    <input
+                                        type="text"
+                                        id="folder-path"
+                                        name="folder_path"
+                                        placeholder="Pick a folder from your computer"
+                                        autocomplete="off"
+                                        required
+                                    >
+                                    <button type="button" class="button button-outline" id="browse-button">
+                                        Browse
+                                    </button>
+                                </div>
+
+                                <div class="selected-location">
+                                    <span class="location-label">CURRENT FOLDER</span>
+                                    <span class="location-value" id="protected-folder">No folder selected</span>
+                                </div>
+
+                                <div class="protection-actions">
+                                    <button type="submit" id="start-button" class="button button-primary">
+                                        <span>▶</span>
+                                        Start Protection
+                                    </button>
+                                    <button type="button" id="stop-button" class="button button-danger" disabled>
+                                        Stop Monitoring
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="control-message" class="feedback-message" role="status" aria-live="polite">
+                                Choose a folder and click Start Protection.
+                            </div>
+                        </article>
+
+                        <article class="panel integrity-panel tilt-card">
+                            <div class="panel-heading">
+                                <div>
+                                    <div class="eyebrow">CHAIN VERIFICATION</div>
+                                    <h2>Audit Integrity</h2>
+                                    <p>Check whether recorded logs have been altered.</p>
+                                </div>
+                                <button type="button" class="corner-link-btn" data-detail-kind="chain">Chain Proof -&gt;</button>
+                            </div>
+
+                            <div id="verification-result" class="verification-result">
+                                <div class="verification-symbol">?</div>
+                                <div class="verification-copy">
+                                    <strong>Not Checked Yet</strong>
+                                    <span>Click below to verify the log chain.</span>
+                                </div>
+                            </div>
+
+                            <button type="button" id="verify-button" class="button button-secondary full-width">
+                                Verify Audit Chain
+                            </button>
+                        </article>
+                    </section>
+
+                    <!-- 7-DAY / 12-HOUR ACTIVITY & SEVERITY -->
+                    <section class="analytics-grid scroll-spy-target" id="analytics" data-spy-label="analytics">
+                        <article class="panel chart-panel tilt-card">
+                            <div class="panel-heading">
+                                <div>
+                                    <div class="eyebrow">TIMELINE</div>
+                                    <h2>Activity History</h2>
+                                    <p>Switch between Last 7 Days and Last 12 Hours (with date &amp; time).</p>
+                                </div>
+                                <div class="heading-right-group">
+                                    <span class="chart-period" id="chart-badge">7 DAYS &amp; 12 HRS</span>
+                                    <button type="button" class="corner-link-btn" data-detail-kind="activity">Peak Analysis -&gt;</button>
+                                </div>
+                            </div>
+                            <div class="chart-placeholder" id="activity-chart"></div>
+                        </article>
+
+                        <article class="panel distribution-panel tilt-card">
+                            <div class="panel-heading">
+                                <div>
+                                    <div class="eyebrow">RISK LEVELS</div>
+                                    <h2>Severity Scale</h2>
+                                    <p>Events grouped by Low, Medium, High, and Critical.</p>
+                                </div>
+                                <button type="button" class="corner-link-btn" data-detail-kind="severity">Risk Rules -&gt;</button>
+                            </div>
+                            <div class="chart-placeholder distribution-placeholder" id="severity-chart"></div>
+                        </article>
+                    </section>
+
+                    <!-- SECURITY EVENTS -->
+                    <section class="panel events-panel scroll-spy-target" id="alerts" data-spy-label="alerts">
+                        <div class="panel-heading events-heading">
+                            <div>
+                                <div class="eyebrow">EVENT LOG · CLICK ANY ROW FOR FORENSIC HASH DETAILS</div>
+                                <h2>Recent Security Events</h2>
+                                <p>Every file created, changed, or deleted while monitoring is active.</p>
+                            </div>
+                            <div class="events-toolbar">
+                                <select id="severity-filter" class="filter-select" aria-label="Filter by severity">
+                                    <option value="ALL">All Severities</option>
+                                    <option value="Critical">Critical</option>
+                                    <option value="High">High</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                                <button type="button" id="refresh-events" class="button button-outline" title="Refresh events">
+                                    <span class="refresh-arrow" id="refresh-arrow">↻</span>
+                                    <span>Refresh</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="kernel-terminal" aria-label="Live Activity Stream">
+                            <div class="terminal-bar">
+                                <div class="terminal-dots">
+                                    <span></span><span></span><span></span>
+                                </div>
+                                <span class="terminal-title">vigilchain-live-stream</span>
+                                <span class="terminal-badge">STREAM</span>
+                            </div>
+                            <div class="terminal-body" id="kernel-stream-body"></div>
+                        </div>
+
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>EVENT</th>
+                                        <th>FILE</th>
+                                        <th>SEVERITY</th>
+                                        <th>DATE &amp; TIME</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="events-table-body">
+                                    <tr>
+                                        <td colspan="5" class="empty-table">No security events recorded yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- AUDIT CHAIN EXPLORER -->
+                    <section class="panel audit-panel scroll-spy-target" id="audit" data-spy-label="audit">
+                        <div class="panel-heading">
+                            <div>
+                                <div class="eyebrow">HASH CHAIN</div>
+                                <h2>Audit Chain Explorer</h2>
+                                <p>Each record links to the previous SHA-256 hash to prevent silent edits.</p>
+                            </div>
+                            <button type="button" class="corner-link-btn" data-detail-kind="chain">Ledger Proof -&gt;</button>
+                        </div>
+                        <div class="audit-placeholder" id="audit-chain"></div>
+                    </section>
+                </section>
+
+                <!-- DEDICATED SYSTEM ARCHITECTURE & TECHNOLOGIES SECTION -->
+                <section class="page-section secondary-section" id="architecture">
+                    <div class="about-hero">
+                        <div class="hero-badge">
+                            <span class="live-dot"></span>
+                            TECHNICAL BLUEPRINT
+                        </div>
+                        <h1>System Architecture &amp; Mechanism</h1>
+                        <p class="page-description">
+                            A clear breakdown of how VigilChain monitors files, detects tampering, and protects audit logs behind the scenes.
+                        </p>
+                    </div>
+
+                    <article class="panel about-pipeline-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <div class="eyebrow">HOW IT WORKS</div>
+                                <h2>Four-Step Security Pipeline</h2>
+                                <p>Designed around real-world file integrity and forensic chain principles.</p>
+                            </div>
+                            <span class="panel-symbol">◈</span>
+                        </div>
+
+                        <div class="pipeline-grid">
+                            <div class="pipeline-step tilt-card">
+                                <span class="step-num">01</span>
+                                <strong>Baseline Hashing</strong>
+                                <p>Calculates SHA-256 hashes of files in your chosen folder to save a trusted starting snapshot.</p>
+                            </div>
+                            <div class="pipeline-arrow">➔</div>
+                            <div class="pipeline-step tilt-card">
+                                <span class="step-num">02</span>
+                                <strong>Canary Decoys</strong>
+                                <p>Places hidden decoy files inside the folder so unauthorized edits or scripts trigger early alerts.</p>
+                            </div>
+                            <div class="pipeline-arrow">➔</div>
+                            <div class="pipeline-step tilt-card">
+                                <span class="step-num">03</span>
+                                <strong>OS File Watchdog</strong>
+                                <p>Listens to file creations, edits, renames, and deletions with debounce and Windows save handling.</p>
+                            </div>
+                            <div class="pipeline-arrow">➔</div>
+                            <div class="pipeline-step tilt-card">
+                                <span class="step-num">04</span>
+                                <strong>Chained Audit Log</strong>
+                                <p>Stores each event with its previous hash in SQLite so tampering breaks the verification chain.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <div class="eyebrow">STACK &amp; MODULES</div>
+                                <h2>Technologies &amp; Core Components</h2>
+                                <p>Built with Python and modular security components.</p>
+                            </div>
+                        </div>
+                        <div class="tech-stack-row">
+                            <span class="tech-pill">Python 3</span>
+                            <span class="tech-pill">Flask Web &amp; API</span>
+                            <span class="tech-pill">Watchdog Observer</span>
+                            <span class="tech-pill">SHA-256 Hash Chaining</span>
+                            <span class="tech-pill">Canary Trap Module</span>
+                            <span class="tech-pill">SQLite3 Database</span>
+                            <span class="tech-pill">ReportLab &amp; Matplotlib PDF</span>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- SETTINGS SECTION -->
+                <section class="page-section secondary-section" id="settings">
+                    <div class="page-heading">
+                        <div>
+                            <div class="eyebrow">PREFERENCES</div>
+                            <h1>Settings</h1>
+                            <p class="page-description">Customize dashboard behavior, refresh speed, and reporting.</p>
+                        </div>
+                    </div>
+
+                    <article class="panel settings-card">
+                        <h2>Appearance &amp; Navigation</h2>
+                        <p>Switch color theme or toggle automatic sidebar highlighting while scrolling.</p>
+                        <div class="protection-actions">
+                            <button type="button" class="button button-outline" id="settings-theme-toggle">
+                                Switch Theme
+                            </button>
+                            <button type="button" class="button button-outline" id="scroll-spy-toggle">
+                                Scroll Sync: ON
+                            </button>
+                        </div>
+                    </article>
+
+                    <article class="panel settings-card">
+                        <h2>Polling &amp; Chart Window</h2>
+                        <p>Choose how often live status updates and whether charts open on 7 Days or Last 12 Hours.</p>
+                        <div class="settings-controls-grid">
+                            <div class="setting-field">
+                                <label for="poll-interval-select">Auto-Refresh Speed</label>
+                                <select id="poll-interval-select" class="filter-select">
+                                    <option value="3000">Every 3 Seconds</option>
+                                    <option value="5000" selected>Every 5 Seconds</option>
+                                    <option value="10000">Every 10 Seconds</option>
+                                </select>
+                            </div>
+                            <div class="setting-field">
+                                <label for="default-window-select">Default Activity Window</label>
+                                <select id="default-window-select" class="filter-select">
+                                    <option value="7d" selected>Last 7 Days</option>
+                                    <option value="12h">Last 12 Hours</option>
+                                </select>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel settings-card">
+                        <h2>Forensic Report &amp; Storage</h2>
+                        <p>Export a white Times New Roman PDF report containing 12-hour and 7-day charts, severity scale, and audit records.</p>
+                        <button type="button" class="button button-primary" id="settings-export-pdf">
+                            ⤓ Download PDF Report
+                        </button>
+                    </article>
+                </section>
+
+                <!-- ABOUT & CONTRIBUTORS (CLICK TO FLIP 3D CARDS) -->
+                <section class="page-section secondary-section" id="about">
+                    <div class="about-hero">
+                        <div class="hero-badge">
+                            <span class="live-dot"></span>
+                            ABOUT THE SOFTWARE
+                        </div>
+                        <h1>About VigilChain</h1>
+                        <p class="page-description">
+                            VigilChain is a lightweight local security guard built to watch your important folders, catch unauthorized file changes immediately, and keep a tamper-proof record of everything that happens.
+                        </p>
+                    </div>
+
+                    <article class="panel about-overview-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <div class="eyebrow">IN SIMPLE WORDS</div>
+                                <h2>What Does VigilChain Do?</h2>
+                                <p>Easy-to-understand summary of how this tool protects your files on your computer.</p>
+                            </div>
+                            <span class="panel-symbol">🛡</span>
+                        </div>
+                        <div class="simple-about-grid">
+                            <div class="simple-about-card">
+                                <strong>1. Locks File Fingerprints</strong>
+                                <p>When you select a folder, VigilChain creates a unique digital fingerprint (SHA-256 hash) for every file so even a single changed character is noticed.</p>
+                            </div>
+                            <div class="simple-about-card">
+                                <strong>2. Watches in Real Time &amp; Sets Traps</strong>
+                                <p>It quietly monitors the folder in the background and places decoy trap files. If anything edits, creates, or deletes a file, you get an instant alert with a risk level.</p>
+                            </div>
+                            <div class="simple-about-card">
+                                <strong>3. Protects History &amp; Exports Reports</strong>
+                                <p>Every alert is linked to the previous one like a chain, so nobody can secretly erase logs—and you can export a clean PDF report anytime.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel contributors-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <div class="eyebrow">TEAM</div>
+                                <h2>Project Contributors</h2>
+                                <p>Tap or click a card to flip between front and back.</p>
+                            </div>
+                            <span class="panel-symbol">✦</span>
+                        </div>
+
+                        <div class="contributors-grid">
+                            <div class="flip-card" tabindex="0" role="button" aria-label="Flip Muhammad Arslan card">
+                                <div class="flip-card-inner">
+                                    <div class="flip-card-front lead-front">
+                                        <div class="contributor-avatar">MA</div>
+                                        <span class="contributor-role">TEAM LEAD &amp; CORE ENGINEER</span>
+                                        <h3>Muhammad Arslan</h3>
+                                        <span class="flip-hint">Click to view work ↻</span>
+                                    </div>
+                                    <div class="flip-card-back">
+                                        <span class="contributor-role">TEAM LEAD &amp; CORE ENGINEER</span>
+                                        <h3>Muhammad Arslan</h3>
+                                        <p>Led the full VigilChain engineering effort: core architecture, filesystem watchdog, SHA-256 hashing and chain ledger, canary traps, PDF reporting, and dashboard UI.</p>
+                                        <span class="flip-hint">Click to flip back ↺</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flip-card" tabindex="0" role="button" aria-label="Flip Hadia Azhar card">
+                                <div class="flip-card-inner">
+                                    <div class="flip-card-front">
+                                        <div class="contributor-avatar">HA</div>
+                                        <span class="contributor-role">CORE CONTRIBUTOR</span>
+                                        <h3>Hadia Azhar</h3>
+                                        <span class="flip-hint">Click to view work ↻</span>
+                                    </div>
+                                    <div class="flip-card-back">
+                                        <span class="contributor-role">CORE CONTRIBUTOR</span>
+                                        <h3>Hadia Azhar</h3>
+                                        <p>Threat Severity Classification, Baseline Integrity Analysis &amp; Security Telemetry Design.</p>
+                                        <span class="flip-hint">Click to flip back ↺</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flip-card" tabindex="0" role="button" aria-label="Flip Khudeejah Noor card">
+                                <div class="flip-card-inner">
+                                    <div class="flip-card-front">
+                                        <div class="contributor-avatar">KN</div>
+                                        <span class="contributor-role">CORE CONTRIBUTOR</span>
+                                        <h3>Khudeejah Noor</h3>
+                                        <span class="flip-hint">Click to view work ↻</span>
+                                    </div>
+                                    <div class="flip-card-back">
+                                        <span class="contributor-role">CORE CONTRIBUTOR</span>
+                                        <h3>Khudeejah Noor</h3>
+                                        <p>Audit Chain Verification Logic, Forensic Database Schema &amp; System Validation.</p>
+                                        <span class="flip-hint">Click to flip back ↺</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rights-banner">
+                            <div class="rights-shield">🛡</div>
+                            <div>
+                                <strong>All Rights Reserved © 2026 VigilChain</strong>
+                                <span>
+                                    Project by Muhammad Arslan (Team Lead &amp; Core Engineer), Hadia Azhar, and Khudeejah Noor. All rights reserved.
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+                <footer class="app-footer">
+                    <span>ALL RIGHTS RESERVED © 2026 VIGILCHAIN</span>
+                    <span>WATCH. DETECT. PROVE.</span>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <!-- DEEP FORENSIC DETAIL MODAL -->
+    <div class="detail-modal-backdrop" id="detail-modal" aria-hidden="true">
+        <div class="detail-modal-card" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+            <div class="detail-modal-head">
+                <div>
+                    <div class="eyebrow" id="detail-modal-eyebrow">FORENSIC INSPECTOR</div>
+                    <h3 id="detail-modal-title">Deep System Details</h3>
+                </div>
+                <button type="button" class="icon-button" id="detail-modal-close" aria-label="Close modal">✕</button>
+            </div>
+            <div class="detail-modal-body" id="detail-modal-body"></div>
+        </div>
+    </div>
+</body>
+</html>
